@@ -1,0 +1,122 @@
+<div class="app">
+  <div #canvasHost class="stage"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <header class="hud top">
+    <div class="brand">
+      <div class="mark">◆</div>
+      <div class="brand-text">
+        <h1>Gramophone</h1>
+        <p>shellac · three.js</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="count">{{ tracks().length }} {{ tracks().length === 1 ? 'record' : 'records' }}</div>
+      <button class="keysbtn" (click)="toggleKeys()" [class.on]="showKeys()" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (K)">keys</button>
+    </div>
+  </header>
+
+  <section class="hud shelfpanel">
+    <div class="shelf-head">Library</div>
+    <ul class="shelf-list">
+      @for (t of tracks(); track t.id) {
+        <li class="shelf-row" [class.current]="t.id === currentId()" [class.asking]="confirmId() === t.id || renamingId() === t.id">
+          @if (renamingId() === t.id) {
+            <input #rn class="rename" [value]="t.title" aria-label="New name"
+                   (keydown.enter)="commitRename(t.id, rn.value)" (keydown.escape)="cancelRename()" />
+            <button class="kill yes" (click)="commitRename(t.id, rn.value)">Save</button>
+            <button class="kill no" (click)="cancelRename()" aria-label="Cancel">✕</button>
+          } @else if (confirmId() === t.id) {
+            <span class="shelf-title">{{ t.title }}</span>
+            <button class="kill yes" (click)="remove(t.id)" aria-label="Remove this record">Remove</button>
+            <button class="kill no" (click)="askRemove(null)" aria-label="Keep this record">✕</button>
+          } @else {
+            <span class="shelf-title" [title]="t.title">{{ t.title }}</span>
+            <button class="kill edit" (click)="askRename(t.id)" [attr.aria-label]="'Rename ' + t.title">✎</button>
+            <button class="kill" (click)="askRemove(t.id)" [attr.aria-label]="'Remove ' + t.title">✕</button>
+          }
+        </li>
+      } @empty {
+        <li class="shelf-empty">no records — upload one</li>
+      }
+    </ul>
+  </section>
+
+  <div class="hint">click a name in the library · drag the knobs</div>
+
+  <section class="hud deck">
+    <div class="deck-top">
+      <div class="now">
+        <div class="eyebrow">{{ playing() ? 'now spinning' : (currentId() ? 'on the platter' : 'nothing loaded') }}</div>
+        <div class="now-title">{{ current()?.title || 'Pick a record from the library' }}</div>
+        <div class="now-artist">{{ current()?.artist || '—' }}</div>
+      </div>
+      <button class="upload" (click)="filePicker.click()" [disabled]="uploading()">
+        <span class="plus">＋</span>{{ uploading() ? 'Uploading…' : 'Upload audio' }}
+      </button>
+      <input #filePicker type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden (change)="onFile($event)" />
+    </div>
+
+    <div class="progress-row">
+      <span class="time">{{ fmt(progress()) }}</span>
+      <input
+        class="range progress"
+        type="range" min="0" [max]="duration() || 0" step="0.05"
+        [value]="progress()"
+        (input)="onSeek($event)"
+        (pointerdown)="dragging.set(true)"
+        (pointerup)="dragging.set(false)"
+        (pointercancel)="dragging.set(false)"
+        aria-label="Track position"
+      />
+      <span class="time">{{ fmt(duration()) }}</span>
+    </div>
+
+    <div class="deck-bottom">
+      <div class="transport">
+        <button class="mini" (click)="control('prev')" aria-label="Previous">◀◀</button>
+        <button class="mini" (click)="control('stop')" aria-label="Stop">■</button>
+        <button class="mini" (click)="control('start')" aria-label="Start">▶</button>
+        <button class="mini" (click)="control('pause')" aria-label="Pause">❙❙</button>
+        <button class="mini" (click)="control('next')" aria-label="Next">▶▶</button>
+      </div>
+      <button class="mode" (click)="cycleMode()" [attr.aria-label]="'Playback mode: ' + modeLabel()" [title]="'Playback mode: ' + modeLabel()">
+        <span class="mode-icon">{{ modeIcon() }}</span>
+        <span class="mode-text">{{ modeLabel() }}</span>
+      </button>
+      <div class="vol">
+        <span class="vol-icon">◍</span>
+        <input class="range volume" type="range" min="0" max="1" step="0.01"
+               [value]="volume()" (input)="onVolume($event)" aria-label="Volume" />
+      </div>
+    </div>
+  </section>
+
+  @if (booting()) {
+    <div class="boot"><div class="spin"></div>warming up the valves…</div>
+  }
+
+  @if (showKeys()) {
+    <section class="hud keyhelp">
+      <div class="shelf-head">Keyboard</div>
+      <ul class="keylist">
+        <li><kbd>space</kbd><span>play / pause</span></li>
+        <li><kbd>←</kbd><kbd>→</kbd><span>previous / next record</span></li>
+        <li><kbd>↑</kbd><kbd>↓</kbd><span>volume up / down</span></li>
+        <li><kbd>M</kbd><span>mute</span></li>
+        <li><kbd>S</kbd><span>stop</span></li>
+        <li><kbd>L</kbd><span>loop all · repeat one · shuffle</span></li>
+        <li><kbd>0</kbd><span>…</span><kbd>9</kbd><span>jump to 0–90%</span></li>
+        <li><kbd>home</kbd><kbd>end</kbd><span>start / end</span></li>
+        <li><kbd>R</kbd><span>rename the current record</span></li>
+        <li><kbd>K</kbd><span>this list</span></li>
+        <li><kbd>esc</kbd><span>close / cancel</span></li>
+      </ul>
+    </section>
+  }
+
+  @if (toast(); as t) {
+    <div class="toast">{{ t }}</div>
+  }
+</div>
