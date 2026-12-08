@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #070504;
+  color: #f1e2c2;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-size: 14px;
+}
+
+::selection {
+  background: rgba(201, 162, 39, 0.35);
+}
